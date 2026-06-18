@@ -13,7 +13,7 @@ import auditContextMiddleware from './middlewares/auditContext.middleware.js';
 import chatRouter from './routes/chat.router.js';
 import messageRouter from './routes/message.router.js';
 
-connectMongoDB()
+
 
 const app = express();
 

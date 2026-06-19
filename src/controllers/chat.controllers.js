@@ -13,7 +13,7 @@ class ChatController {
 
             const chats = await Chat.find({
                 'participants.user': currentUserId
-            }).populate('participants.user', 'name nickname avatar description')
+            }).populate('participants.user', 'name nickname avatar description email')
                 .populate('participants.invitedBy', 'name nickname')
                 .sort({ updatedAt: -1 });
 
@@ -145,7 +145,7 @@ class ChatController {
             let chat = await Chat.findOne({
                 type: 'direct',
                 "participants.user": { $all: [currentUserId, finalRecipientId] }
-            }).populate('participants.user', 'name nickname avatar description');
+            }).populate('participants.user', 'name nickname avatar description email');
 
             if (!chat) {
                 chat = new Chat({
@@ -157,7 +157,7 @@ class ChatController {
                 });
                 await chat.save();
                 chat = await Chat.findById(chat._id).populate(
-                    'participants.user', 'name nickname avatar description'
+                    'participants.user', 'name nickname avatar description email'
                 );
             }
 
@@ -177,7 +177,21 @@ class ChatController {
     async createGroupChat(req, res, next) {
         try {
             const currentUserId = req.user.user_id
-            const { name, description, avatar, participantIds } = req.body
+            const { name, description, avatar } = req.body
+            let participantIds = req.body.participantIds
+
+            if (typeof participantIds === 'string') {
+                try {
+                    participantIds = JSON.parse(participantIds);
+                } catch (e) {
+                    // Fallback
+                }
+            }
+
+            let avatarUrl = avatar;
+            if (req.file) {
+                avatarUrl = req.file.path;
+            }
 
             if (!name) {
                 throw new ServerError("El nombre del grupo es Obligatorio", 400)
@@ -207,13 +221,13 @@ class ChatController {
                 type: 'group',
                 name,
                 description: description || "",
-                avatar: avatar || "https://i.pinimg.com/736x/29/cc/01/29cc01e24775d80b5b2bba62557f84ec.jpg",
+                avatar: avatarUrl || "https://i.pinimg.com/736x/29/cc/01/29cc01e24775d80b5b2bba62557f84ec.jpg",
                 participants
             });
             await newGroup.save();
 
             const populateGroup = await Chat.findById(newGroup._id).populate(
-                'participants.user', 'name nickname avatar description'
+                'participants.user', 'name nickname avatar description email'
             );
 
             res.status(201).json({
@@ -266,7 +280,7 @@ class ChatController {
             });
 
             await chat.save();
-            const updateChat = await Chat.findById(chat_id).populate("participants.user", "name nickname avatar description");
+            const updateChat = await Chat.findById(chat_id).populate("participants.user", "name nickname avatar description email");
 
             res.status(200).json({
                 ok: true,
@@ -391,7 +405,7 @@ class ChatController {
             chat.participants.splice(memberIndex, 1);
             await chat.save();
             const updatedChat = await Chat.findById(chat_id)
-                .populate("participants.user", "name nickname avatar description");
+                .populate("participants.user", "name nickname avatar description email");
 
             res.status(200).json({
                 ok: true,
@@ -469,6 +483,10 @@ class ChatController {
             const currentUserId = req.user.user_id;
             const { chat_id } = req.params;
             const { name, description, avatar } = req.body;
+            let avatarUrl = avatar;
+            if (req.file) {
+                avatarUrl = req.file.path;
+            }
             const chat = await Chat.findById(chat_id);
             if (!chat) {
                 throw new ServerError("Grupo no encontrado", 404);
@@ -485,11 +503,13 @@ class ChatController {
             }
             chat.name = name;
             chat.description = description;
-            chat.avatar = avatar;
+            if (avatarUrl !== undefined) {
+                chat.avatar = avatarUrl;
+            }
 
             await chat.save();
             const updatedChat = await Chat.findById(chat_id)
-                .populate("participants.user", "name nickname avatar description");
+                .populate("participants.user", "name nickname avatar description email");
             res.status(200).json({
                 ok: true,
                 status: 200,

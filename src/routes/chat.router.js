@@ -1,6 +1,7 @@
 import express from "express";
 import ChatController from "../controllers/chat.controllers.js";
 import { verifyAuthTokenMiddleware } from "../middlewares/auth.middleware.js";
+import upload from "../config/cloudinary.config.js";
 
 const chatRouter = express.Router();
 
@@ -124,7 +125,7 @@ chatRouter.post('/direct', ChatController.createDirectChat);
  *       500:
  *         description: "Error interno del servidor"
  */
-chatRouter.post('/group', ChatController.createGroupChat);
+chatRouter.post('/group', upload.single('avatar'), ChatController.createGroupChat);
 
 /**
  * @swagger
@@ -356,6 +357,6 @@ chatRouter.post("/invitation/:chat_id/:user_id/reject", ChatController.rejectInv
  *       500:
  *         description: "Error interno del servidor"
  */
-chatRouter.put("/:chat_id/details", ChatController.updateGroupDetails);
+chatRouter.put("/:chat_id/details", upload.single('avatar'), ChatController.updateGroupDetails);
 
 export default chatRouter;

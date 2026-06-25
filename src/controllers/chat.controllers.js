@@ -262,7 +262,7 @@ class ChatController {
 
             const requester = chat.participants.find(p => p.user.toString() === currentUserId);
 
-            if (!requester || requester.role !== 'admin') {
+            if (!requester) {
                 throw new ServerError("No tienes permiso para invitar usuarios a este chat", 403);
             }
 
